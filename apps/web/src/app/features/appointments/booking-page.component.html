@@ -1,0 +1,25 @@
+<main class="container page">
+  <header class="topbar">
+    <div><p class="eyebrow">CLINICFLOW / OPERATIONS</p><h1>Appointments</h1><p class="muted">Manage bookings and keep provider schedules on track.</p></div>
+    <span class="status-pill">Scheduling workspace</span>
+  </header>
+  <section class="card">
+    <div class="section-heading"><div><h2>Upcoming appointments</h2><p class="muted">Results are loaded from the API and paginated on the server.</p></div></div>
+    @if (store.loading()) { <p class="state">Loading appointments…</p> }
+    @else if (store.error()) { <p class="error" role="alert">{{ store.error() }}</p> }
+    @else if (store.page().items.length === 0) { <p class="state">No appointments found.</p> }
+    @else {
+      <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Service</th><th>Date & time</th><th>Status</th></tr></thead>
+        <tbody>@for (item of store.page().items; track item.id) {
+          <tr><td><strong>{{ item.customer.displayName }}</strong><small>{{ item.customer.email }}</small></td>
+            <td>{{ item.service.name }}<small>{{ item.service.durationMin }} minutes</small></td>
+            <td>{{ item.startsAt | date:'medium' }}<small>{{ item.timezone }}</small></td>
+            <td><span class="badge">{{ item.status }}</span></td></tr>
+        }</tbody></table></div>
+    }
+    <footer class="pagination"><span>{{ store.page().total }} total appointments · Page {{ store.page().page }} of {{ store.page().totalPages || 1 }}</span>
+      <div><button type="button" (click)="previous()" [disabled]="store.page().page <= 1">Previous</button>
+      <button type="button" (click)="next()" [disabled]="!store.hasNextPage()">Next</button></div>
+    </footer>
+  </section>
+</main>

@@ -1,0 +1,19 @@
+.page { padding: 48px 0; }
+.topbar, .section-heading, .pagination { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+h1 { margin: 6px 0; font-size: clamp(30px, 4vw, 42px); letter-spacing: -1.5px; }
+h2 { margin: 0 0 6px; font-size: 20px; }
+.eyebrow { margin: 0; color: #5265a8; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+.muted, small { color: #667085; }
+.card { margin-top: 28px; }
+.status-pill, .badge { border-radius: 999px; padding: 7px 11px; background: #edf2ff; color: #4054a1; font-size: 12px; font-weight: 700; }
+.table-wrap { overflow-x: auto; margin-top: 22px; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 14px 12px; border-bottom: 1px solid #edf0f4; white-space: nowrap; }
+th { color: #667085; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+td small { display: block; margin-top: 4px; font-size: 12px; }
+.state { padding: 38px 8px; color: #667085; text-align: center; }
+.error { color: #b42318; }
+.pagination { margin-top: 18px; color: #667085; font-size: 13px; }
+button { padding: 9px 13px; border: 1px solid #d0d5dd; border-radius: 8px; background: white; margin-left: 8px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 620px) { .topbar, .pagination { align-items: flex-start; flex-direction: column; } }

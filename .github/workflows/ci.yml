@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://clinicflow:clinicflow@localhost:5432/clinicflow?schema=public
+      JWT_SECRET: ci-only-secret-that-is-long-enough
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: clinicflow
+          POSTGRES_PASSWORD: clinicflow
+          POSTGRES_DB: clinicflow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clinicflow -d clinicflow"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm run db:generate
+      - run: npm run build:api
+      - run: npm run test:api
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm run build:web
