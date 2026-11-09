@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { AppointmentService } from '../src/modules/appointments/appointment.service.js';
 
 // Domain-level contract tests are kept separate from database integration tests.
