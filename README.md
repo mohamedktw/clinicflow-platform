@@ -53,6 +53,10 @@ npm run dev:web
 
 The API runs at `http://localhost:4000`; the Angular app runs at `http://localhost:4200`.
 
+After signing in, use **New appointment** to choose a provider, service, date, and available time. Bookings are created for the signed-in account. The appointment list supports status filtering, refresh, pagination, and cancellation with a reason (at least 24 hours before the appointment).
+
+The local seed also creates three sample appointments for Alex Taylor (demo), starting two days ahead on weekdays. Re-running the seed preserves existing sample appointments, including cancellations.
+
 ## Publish to a private GitHub repository
 
 Create an empty private repository named `clinicflow-platform` on GitHub (do not initialize it with a README, license, or `.gitignore`), then run from this folder:

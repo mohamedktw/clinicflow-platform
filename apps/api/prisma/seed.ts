@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import { PrismaClient, UserRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { DateTime } from 'luxon';
 
 dotenv.config();
 const prisma = new PrismaClient();
@@ -50,6 +51,25 @@ async function main() {
         data: { providerId: provider.id, dayOfWeek, startMinute: 9 * 60, endMinute: 17 * 60 },
       });
     }
+  }
+  // Stable identifiers make repeat seeding safe without restoring cancelled bookings.
+  const customer = await prisma.user.upsert({
+    where: { email: 'alex.demo@clinicflow.local' }, update: {},
+    create: { email: 'alex.demo@clinicflow.local', displayName: 'Alex Taylor (demo)', passwordHash, role: UserRole.CUSTOMER },
+  });
+  let day = DateTime.now().setZone(provider.timezone).plus({ days: 2 }).startOf('day');
+  for (let index = 0; index < 3; index++) {
+    while (day.weekday > 5) day = day.plus({ days: 1 });
+    const startsAt = day.set({ hour: 10 }).toUTC();
+    const id = `demo-appointment-${index + 1}`;
+    const existing = await prisma.appointment.findUnique({ where: { id } });
+    const conflict = await prisma.appointment.findFirst({ where: { providerId: provider.id, status: 'CONFIRMED',
+      startsAt: { lt: startsAt.plus({ minutes: 30 }).toJSDate() }, endsAt: { gt: startsAt.toJSDate() } } });
+    if (!existing && !conflict) await prisma.appointment.create({ data: {
+      id, customerId: customer.id, providerId: provider.id, serviceId: service.id,
+      startsAt: startsAt.toJSDate(), endsAt: startsAt.plus({ minutes: 30 }).toJSDate(), timezone: provider.timezone,
+    } });
+    day = day.plus({ days: 1 });
   }
   console.log(`Seeded local staff account: ${email}`);
 }
