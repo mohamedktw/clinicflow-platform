@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { AppointmentApiService } from './appointment-api.service';
 import { Appointment, PageResult } from './appointment.models';
 
@@ -23,7 +23,6 @@ export class AppointmentStore {
   constructor() {
     this.queryChanges.pipe(
       debounceTime(120),
-      distinctUntilChanged((a, b) => a.page === b.page && a.pageSize === b.pageSize && a.status === b.status),
       tap(() => { this.loadingState.set(true); this.errorState.set(null); }),
       switchMap((query) => this.api.list(query).pipe(
         tap((response) => this.pageState.set(response.data)),

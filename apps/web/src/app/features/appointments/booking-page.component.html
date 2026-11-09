@@ -1,7 +1,7 @@
 <main class="container page">
   <header class="topbar">
     <div><p class="eyebrow">CLINICFLOW / OPERATIONS</p><h1>Appointments</h1><p class="muted">Manage bookings and keep provider schedules on track.</p></div>
-    @if (auth.isAuthenticated()) { <button type="button" (click)="signOut()">Sign out</button> }
+    @if (auth.isAuthenticated()) { <div><button type="button" class="primary" (click)="showBooking = !showBooking">{{ showBooking ? 'Close booking' : '+ New appointment' }}</button><button type="button" (click)="signOut()">Sign out</button></div> }
   </header>
   <section class="card">
     @if (!auth.isAuthenticated()) {
@@ -13,17 +13,60 @@
         <button type="submit" [disabled]="signingIn || !email || !password">{{ signingIn ? 'Signing in…' : 'Sign in' }}</button>
       </form>
     } @else {
-    <div class="section-heading"><div><h2>Upcoming appointments</h2><p class="muted">Results are loaded from the API and paginated on the server.</p></div></div>
+    @if (message) { <p class="success" role="status">{{ message }}</p> }
+    @if (actionError) { <p class="error" role="alert">{{ actionError }}</p> }
+    @if (showBooking) {
+      <section class="booking-panel" aria-labelledby="booking-title">
+        <h2 id="booking-title">Book an appointment</h2>
+        <p class="muted">Bookings are made for your signed-in account. Choose a provider, service, and available time.</p>
+        <form (ngSubmit)="book()">
+          <fieldset [disabled]="busy">
+            <div class="form-grid">
+              <label>Provider<select name="provider" [(ngModel)]="providerId" (ngModelChange)="changeProvider()" required>
+                @for (p of providers; track p.id) { <option [value]="p.id">{{ p.user.displayName }}</option> }
+              </select></label>
+              <label>Service<select name="service" [(ngModel)]="serviceId" (ngModelChange)="loadSlots()" required>
+                @for (s of provider?.services ?? []; track s.service.id) { <option [value]="s.service.id">{{ s.service.name }} · {{ s.service.durationMin }} min</option> }
+              </select></label>
+              <label>Date<input type="date" name="date" [(ngModel)]="date" (ngModelChange)="loadSlots()" required></label>
+            </div>
+            <p class="muted">Dates and times use {{ provider?.timezone ?? 'the provider’s time zone' }}.</p>
+            @if (slotsLoading) { <p role="status">Finding available times…</p> }
+            @else if (!date) { <p class="muted">Select a date to see available times.</p> }
+            @else if (slots.length === 0) { <p role="status">No available times on this date. Try another weekday.</p> }
+            <div class="slots" role="group" aria-label="Available times">
+              @for (slot of slots; track slot.startsAt) {
+                <button type="button" [class.selected]="selectedSlot === slot.startsAt" [attr.aria-pressed]="selectedSlot === slot.startsAt" (click)="selectSlot(slot.startsAt)">{{ slot.startsAt | date:'shortTime':slotOffset(slot.startsAt) }}</button>
+              }
+            </div>
+            <button type="submit" class="primary" [disabled]="busy || !selectedSlot || !serviceId">{{ busy ? 'Saving…' : 'Confirm booking' }}</button>
+          </fieldset>
+        </form>
+      </section>
+    }
+    @if (cancelling) {
+      <section class="booking-panel" aria-labelledby="cancel-title">
+        <h2 id="cancel-title">Cancel appointment</h2>
+        <p>{{ cancelling.service.name }} · {{ cancelling.startsAt | date:'medium' }}</p>
+        <form (ngSubmit)="cancel()">
+          <label for="reason">Reason for cancellation</label>
+          <textarea id="reason" name="reason" [(ngModel)]="reason" minlength="3" maxlength="300" required [disabled]="busy"></textarea>
+          <button type="submit" [disabled]="busy || reason.trim().length < 3">{{ busy ? 'Saving…' : 'Confirm cancellation' }}</button>
+          <button type="button" [disabled]="busy" (click)="cancelling = null">Keep appointment</button>
+        </form>
+      </section>
+    }
+    <div class="section-heading"><div><h2>Appointments</h2><p class="muted">View your bookings. Cancellations require at least 24 hours’ notice.</p></div><div><label for="status">Status</label><select id="status" [(ngModel)]="status" (ngModelChange)="refresh()"><option value="">All statuses</option><option value="CONFIRMED">Confirmed</option><option value="CANCELLED">Cancelled</option><option value="COMPLETED">Completed</option><option value="NO_SHOW">No show</option></select><button type="button" (click)="refresh()">Refresh</button></div></div>
     @if (store.loading()) { <p class="state">Loading appointments…</p> }
     @else if (store.error()) { <p class="error" role="alert">{{ store.error() }}</p> }
-    @else if (store.page().items.length === 0) { <p class="state">No appointments found.</p> }
+    @else if (store.page().items.length === 0) { <p class="state">No appointments found. Use “New appointment” to create a booking.</p> }
     @else {
-      <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Service</th><th>Date & time</th><th>Status</th></tr></thead>
+      <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Service</th><th>Date & time</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>@for (item of store.page().items; track item.id) {
           <tr><td><strong>{{ item.customer.displayName }}</strong><small>{{ item.customer.email }}</small></td>
             <td>{{ item.service.name }}<small>{{ item.service.durationMin }} minutes</small></td>
             <td>{{ item.startsAt | date:'medium' }}<small>{{ item.timezone }}</small></td>
-            <td><span class="badge">{{ item.status }}</span></td></tr>
+            <td><span class="badge" [class.cancelled]="item.status === 'CANCELLED'">{{ item.status }}</span></td><td>@if (canCancel(item)) { <button type="button" [disabled]="busy" (click)="cancelling = item; reason = ''; actionError = ''">Cancel</button> } @else if (item.status === 'CONFIRMED') { <small>Cancellation window closed</small> } @else { <span aria-label="No actions available">—</span> }</td></tr>
         }</tbody></table></div>
     }
     <footer class="pagination"><span>{{ store.page().total }} total appointments · Page {{ store.page().page }} of {{ store.page().totalPages || 1 }}</span>
