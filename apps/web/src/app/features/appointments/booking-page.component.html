@@ -1,9 +1,18 @@
 <main class="container page">
   <header class="topbar">
     <div><p class="eyebrow">CLINICFLOW / OPERATIONS</p><h1>Appointments</h1><p class="muted">Manage bookings and keep provider schedules on track.</p></div>
-    <span class="status-pill">Scheduling workspace</span>
+    @if (auth.isAuthenticated()) { <button type="button" (click)="signOut()">Sign out</button> }
   </header>
   <section class="card">
+    @if (!auth.isAuthenticated()) {
+      <h2>Sign in</h2>
+      <form (ngSubmit)="signIn()">
+        <p><label for="email">Email</label><br><input id="email" name="email" type="email" autocomplete="username" [(ngModel)]="email" required></p>
+        <p><label for="password">Password</label><br><input id="password" name="password" type="password" autocomplete="current-password" [(ngModel)]="password" required></p>
+        @if (loginError) { <p class="error" role="alert">{{ loginError }}</p> }
+        <button type="submit" [disabled]="signingIn || !email || !password">{{ signingIn ? 'Signing in…' : 'Sign in' }}</button>
+      </form>
+    } @else {
     <div class="section-heading"><div><h2>Upcoming appointments</h2><p class="muted">Results are loaded from the API and paginated on the server.</p></div></div>
     @if (store.loading()) { <p class="state">Loading appointments…</p> }
     @else if (store.error()) { <p class="error" role="alert">{{ store.error() }}</p> }
@@ -21,5 +30,6 @@
       <div><button type="button" (click)="previous()" [disabled]="store.page().page <= 1">Previous</button>
       <button type="button" (click)="next()" [disabled]="!store.hasNextPage()">Next</button></div>
     </footer>
+    }
   </section>
 </main>

@@ -7,7 +7,7 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../common/errors/app-error.js';
 
 const router = Router();
-const loginSchema = z.object({ email: z.string().email(), password: z.string().min(8) });
+const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 router.post('/session', async (req, res, next) => {
   try {
